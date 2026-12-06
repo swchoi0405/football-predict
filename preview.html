@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기종별 미리보기</title>
+<style>
+  body { margin: 0; background: #1b1b1b; color: #ddd; font: 13px system-ui, sans-serif; }
+  .top { padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .top label { display: flex; gap: 4px; align-items: center; }
+  .grid { display: flex; flex-wrap: wrap; gap: 20px; padding: 8px 16px 40px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; color: #aaa; }
+  iframe { border: 0; border-radius: 18px; background: #000; display: block; box-shadow: 0 0 0 6px #333; }
+  .note { color: #888; padding: 0 16px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <strong>승부예측 미리보기</strong>
+  <label><input type="checkbox" id="land"> 가로</label>
+  <label>배율 <input type="range" id="zoom" min="0.4" max="1" step="0.05" value="0.6"></label>
+  <button id="reload">새로고침</button>
+</div>
+<p class="note">CSS 크기 기준. 상태 표시줄과 gesture bar가 없어서 실제 폰과 위·아래 여백이 조금 다릅니다. 데모 데이터(?demo)로 열립니다.</p>
+<div class="grid" id="grid"></div>
+<script>
+const devices = [
+  ["iPhone 17", 402, 874], ["iPhone Air", 420, 912], ["iPhone 17 Pro Max", 440, 956],
+  ["Galaxy S25", 360, 780], ["Galaxy S25 Ultra", 412, 891], ["3버튼 내비", 360, 740],
+  ["Z Flip7", 412, 990], ["Z Flip7 커버", 344, 400], ["Z Fold7 펼침", 720, 816],
+  ["iPad mini", 744, 1133], ["PC", 1280, 800],
+];
+const app = new URL("index.html?demo&touch&nosw", location.href).href;
+function draw() {
+  const land = document.getElementById("land").checked;
+  const z = +document.getElementById("zoom").value;
+  document.getElementById("grid").innerHTML = devices.map(([n, w, h]) => {
+    if (land && n !== "PC") [w, h] = [h, w];
+    return `<figure style="width:${w * z}px;height:${h * z + 24}px"><figcaption>${n} ${w}×${h}</figcaption>
+      <iframe src="${app}" width="${w}" height="${h}" style="transform:scale(${z});transform-origin:0 0"></iframe></figure>`;
+  }).join("");
+}
+["land", "zoom"].forEach((id) => document.getElementById(id).addEventListener("input", draw));
+document.getElementById("reload").onclick = draw;
+draw();
+</script>
+</body>
+</html>

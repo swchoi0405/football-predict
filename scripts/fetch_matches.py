@@ -177,7 +177,9 @@ def save_firestore(docs: list[dict]) -> int:
             h = content_hash(d)
             if existing.get(d["id"]) == h:
                 continue
-            batch.set(ref, {**d, "hash": h, "fetchedAt": now}, merge=True)
+            # kickoff: Firestore rules 가 마감 시간을 비교할 수 있게 Timestamp 로도 저장
+            kickoff = datetime.fromisoformat(d["utcDate"].replace("Z", "+00:00")) if d["utcDate"] else None
+            batch.set(ref, {**d, "kickoff": kickoff, "hash": h, "fetchedAt": now}, merge=True)
             written += 1
         batch.commit()
     return written
