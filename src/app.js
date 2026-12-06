@@ -8,6 +8,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const state = { user: null, matches: [], preds: {}, comp: "ALL", tab: "upcoming", drafts: {} };
 let store;
 let unsubPreds = () => {};
+let unsubMatches = () => {};
 
 async function main() {
   try {
@@ -18,14 +19,21 @@ async function main() {
     return;
   }
   $("#demo-badge").hidden = !store.demo;
+  let watchingUid = null;
   store.onUser((u) => {
     state.user = u;
-    unsubPreds();
-    if (u) unsubPreds = store.watchMyPredictions((p) => { state.preds = p; render(); });
-    else state.preds = {};
+    // 경기/예측 읽기는 로그인한 사람만 허용되므로(firestore.rules) 로그인 후에 구독한다.
+    if ((u?.uid || null) !== watchingUid) {
+      watchingUid = u?.uid || null;
+      unsubPreds(); unsubMatches();
+      state.preds = {}; state.matches = [];
+      if (u) {
+        unsubMatches = store.watchMatches((m) => { state.matches = m; render(); }, onLoadError);
+        unsubPreds = store.watchMyPredictions((p) => { state.preds = p; render(); }, onLoadError);
+      }
+    }
     render();
   });
-  store.watchMatches((m) => { state.matches = m; render(); });
   setInterval(render, 30_000); // 킥오프 마감을 화면에도 반영
   bindEvents();
 }
@@ -147,6 +155,11 @@ function bindEvents() {
     if (v.length < 2) return;
     await store.setNickname(v);
   });
+}
+
+function onLoadError(err) {
+  console.error(err);
+  alertBox("데이터를 불러오지 못했어요: " + (err.code || err.message));
 }
 
 function alertBox(msg) {
