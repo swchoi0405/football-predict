@@ -8,7 +8,7 @@
 - 정산 기준: **90분(정규시간) 결과**. 연장/승부차기는 제외 (`result90`)
 
 ## 웹앱
-- `index.html` + `src/*.js`: vanilla JS, 빌드 도구 없음. GitHub Pages(main / root)로 배포
+- `index.html` + `src/*.js`: vanilla JS, 빌드 도구 없음. main에 merge되면 Firebase Hosting(https://football-predict-7be1b.web.app)으로 자동 배포
 - `src/config.js`의 `firebaseConfig`가 `null`이면 **데모 모드**(가짜 경기, 이 기기에만 저장). `?demo`로 강제 가능
 - `preview.html`: 여러 폰 크기를 한 화면에 띄워 보는 미리보기
 - `firestore.rules`: Firebase 콘솔 → Firestore → 규칙에 복사해서 게시. 킥오프 이후 예측 수정은 서버에서 막힘
