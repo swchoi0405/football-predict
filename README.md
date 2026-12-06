@@ -7,6 +7,13 @@
 - `.github/workflows/fetch-matches.yml`: 20분마다 자동 실행. 수동 실행 시 `dry_run`으로 결과만 확인 가능
 - 정산 기준: **90분(정규시간) 결과**. 연장/승부차기는 제외 (`result90`)
 
+## 웹앱
+- `index.html` + `src/*.js`: vanilla JS, 빌드 도구 없음. GitHub Pages(main / root)로 배포
+- `src/config.js`의 `firebaseConfig`가 `null`이면 **데모 모드**(가짜 경기, 이 기기에만 저장). `?demo`로 강제 가능
+- `preview.html`: 여러 폰 크기를 한 화면에 띄워 보는 미리보기
+- `firestore.rules`: Firebase 콘솔 → Firestore → 규칙에 복사해서 게시. 킥오프 이후 예측 수정은 서버에서 막힘
+- 테스트: `npm test`(로직), `npm run test:e2e`(폰 크기 화면 테스트, Chrome 필요)
+
 ## 대상 대회
 PL, CL, EL, PD(라리가), BL1, SA(세리에A), FL1(리그1), WC
 

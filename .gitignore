@@ -4,3 +4,5 @@ data/
 *.json.key
 serviceAccount*.json
 .env
+node_modules/
+/screenshots/

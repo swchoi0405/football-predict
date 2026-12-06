@@ -1,0 +1,53 @@
+rules_version = '2';
+// 이 파일을 Firebase 콘솔 → Firestore → 규칙 에 복사해서 "게시"한다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // 경기 정보는 GitHub Actions(관리자 권한)만 쓴다.
+    match /matches/{matchId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      function validNick() {
+        let n = request.resource.data.nickname;
+        return n is string && n.size() >= 2 && n.size() <= 12;
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nickname', 'createdAt'])
+        && request.resource.data.createdAt == request.time
+        && validNick();
+      // 캐시 잔액 등 다른 필드는 사용자가 못 바꾼다 (3단계에서 서버가 관리)
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname'])
+        && validNick();
+    }
+
+    match /predictions/{predId} {
+      function isOpen(matchId) {
+        let m = get(/databases/$(database)/documents/matches/$(matchId)).data;
+        return m.status in ['SCHEDULED', 'TIMED'] && request.time < m.kickoff;
+      }
+      function validScore(v) {
+        return v == null || (v is int && v >= 0 && v <= 20);
+      }
+      function validPred() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'matchId', 'pick', 'scoreHome', 'scoreAway', 'updatedAt'])
+          && d.uid == request.auth.uid
+          && predId == d.matchId + '_' + request.auth.uid
+          && d.pick in ['H', 'D', 'A']
+          && validScore(d.scoreHome) && validScore(d.scoreAway)
+          && (d.scoreHome == null) == (d.scoreAway == null)
+          && d.updatedAt == request.time;
+      }
+      // 지금은 내 예측만 본다. 친구 예측 공개는 킥오프 후로 3단계에서 연다.
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if signedIn() && validPred() && isOpen(request.resource.data.matchId);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid && isOpen(resource.data.matchId);
+    }
+  }
+}
