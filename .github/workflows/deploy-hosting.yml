@@ -1,0 +1,25 @@
+name: Deploy to Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+  pull_request:        # PR 마다 미리보기 주소(7일 유지)를 만들어 PR 에 댓글로 단다
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hosting-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: football-predict-7be1b
+          # main 은 실제 사이트(live), PR 은 미리보기 채널
+          channelId: ${{ github.event_name == 'pull_request' && '' || 'live' }}
