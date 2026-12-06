@@ -10,7 +10,13 @@ let store;
 let unsubPreds = () => {};
 
 async function main() {
-  store = await createStore();
+  try {
+    store = await createStore();
+  } catch (e) {
+    $("#app").innerHTML = `<div class="center"><p>서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p><button class="primary" onclick="location.reload()">새로고침</button></div>`;
+    console.error(e);
+    return;
+  }
   $("#demo-badge").hidden = !store.demo;
   store.onUser((u) => {
     state.user = u;
