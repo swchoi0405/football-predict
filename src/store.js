@@ -41,7 +41,10 @@ function createDemoStore() {
     async signOut() { const s = load(); s.user = null; save(s); emitUser(); },
     async setNickname(name) { const s = load(); s.user.nickname = name; save(s); emitUser(); },
     watchMatches(cb) { cb(demoMatches()); return () => {}; },
-    watchMyPredictions(cb) { predCbs.push(cb); cb(load().preds); return () => {}; },
+    watchMyPredictions(cb) {
+      predCbs.push(cb); cb(load().preds);
+      return () => { const i = predCbs.indexOf(cb); if (i >= 0) predCbs.splice(i, 1); };
+    },
     async savePrediction(matchId, p) {
       const s = load();
       s.preds[matchId] = { matchId, pick: p.pick, scoreHome: toScore(p.scoreHome), scoreAway: toScore(p.scoreAway) };
@@ -85,20 +88,20 @@ async function createFirebaseStore() {
       if (snap.exists()) await F.updateDoc(ref, { nickname: name });
       else await F.setDoc(ref, { nickname: name, createdAt: F.serverTimestamp() });
     },
-    watchMatches(cb) {
+    watchMatches(cb, onError) {
       const day = 86400e3;
       const from = new Date(Date.now() - PAST_DAYS * day).toISOString();
       const to = new Date(Date.now() + FUTURE_DAYS * day).toISOString();
       const q = F.query(F.collection(db, "matches"), F.where("utcDate", ">=", from), F.where("utcDate", "<=", to), F.orderBy("utcDate"));
-      return F.onSnapshot(q, (s) => cb(s.docs.map((d) => d.data())));
+      return F.onSnapshot(q, (s) => cb(s.docs.map((d) => d.data())), onError);
     },
-    watchMyPredictions(cb) {
+    watchMyPredictions(cb, onError) {
       const q = F.query(F.collection(db, "predictions"), F.where("uid", "==", current.uid));
       return F.onSnapshot(q, (s) => {
         const out = {};
         s.docs.forEach((d) => { out[d.data().matchId] = d.data(); });
         cb(out);
-      });
+      }, onError);
     },
     async savePrediction(matchId, p) {
       await F.setDoc(F.doc(db, "predictions", predictionId(matchId, current.uid)), {
